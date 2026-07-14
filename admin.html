@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>CLIDAS-MIRAI 管理画面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAFBFD; --ink:#0E1B33; --muted:#5A6B8C;
+  --line:rgba(14,27,51,.12); --line2:rgba(14,27,51,.22);
+  --blue:#2E6BD6; --org:#F47B20;
+  --grad:linear-gradient(92deg,#2E6BD6,#4D8BFF 40%,#F47B20);
+  --jp:'Zen Kaku Gothic New',sans-serif;
+  --mono:'IBM Plex Mono',monospace;
+  --disp:'Sora','Zen Kaku Gothic New',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--jp);font-size:15px;line-height:1.8}
+:focus-visible{outline:2px solid var(--org);outline-offset:2px;border-radius:4px}
+button{font-family:var(--jp);cursor:pointer}
+input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
+
+/* ---- login ---- */
+#login{min-height:100svh;display:grid;place-items:center;padding:24px}
+.login-card{
+  width:100%;max-width:420px;background:#fff;border:1px solid var(--line);
+  border-radius:20px;padding:44px 36px;box-shadow:0 30px 70px -40px rgba(14,27,51,.35);
+  position:relative;overflow:hidden;text-align:center;
+}
+.login-card::before{content:"";position:absolute;top:0;left:0;right:0;height:5px;background:var(--grad)}
+.login-card h1{font-family:var(--disp);font-weight:800;font-size:1.5rem;letter-spacing:.04em}
+.login-card .sub{margin-top:6px;font-family:var(--mono);font-size:.66rem;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+.login-card input{
+  margin-top:26px;width:100%;padding:13px 16px;border:1px solid var(--line2);
+  border-radius:10px;background:#fff;
+}
+.login-card button{
+  margin-top:14px;width:100%;padding:13px;border:none;border-radius:10px;
+  background:var(--ink);color:#fff;font-weight:700;letter-spacing:.06em;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.login-card button:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px rgba(14,27,51,.5)}
+#loginMsg{margin-top:12px;font-size:.82rem;color:#C22;min-height:1.4em}
+
+/* ---- app ---- */
+#app{display:none;max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding-bottom:18px;border-bottom:1px solid var(--line2);
+}
+.top h1{font-family:var(--disp);font-weight:800;font-size:1.25rem;letter-spacing:.04em}
+.top h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top .io{display:flex;gap:10px;flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line2);background:#fff;border-radius:999px;
+  padding:9px 18px;font-weight:700;font-size:.85rem;letter-spacing:.03em;
+  transition:transform .2s ease,border-color .2s ease;
+}
+.btn:hover{transform:translateY(-2px);border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.grad{background:var(--grad);color:#fff;border-color:transparent}
+.notice{
+  margin-top:18px;border:1px solid rgba(244,123,32,.4);background:rgba(244,123,32,.07);
+  border-radius:12px;padding:14px 18px;font-size:.86rem;line-height:1.9;
+}
+.notice b{color:#B4560A}
+.tabs{display:flex;gap:8px;margin-top:26px}
+.tab{
+  border:1px solid var(--line2);background:#fff;border-radius:999px;
+  padding:9px 22px;font-weight:700;font-size:.88rem;
+}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.count{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-left:6px}
+
+.list{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.item{
+  display:grid;grid-template-columns:64px 1fr auto;gap:16px;align-items:center;
+  background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+}
+.item .thumb{
+  width:64px;height:48px;border-radius:8px;object-fit:cover;border:1px solid var(--line);
+  background:repeating-linear-gradient(45deg,#eef2f9 0 6px,#fff 6px 12px);
+}
+.item .info h3{font-size:.98rem;font-weight:900;letter-spacing:.03em;line-height:1.5}
+.item .info .d{font-family:var(--mono);font-size:.68rem;color:var(--blue);letter-spacing:.1em}
+.item .ops{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.op{
+  border:1px solid var(--line2);background:#fff;border-radius:8px;
+  width:34px;height:34px;font-size:.85rem;line-height:1;
+  transition:border-color .2s ease,background .2s ease;
+}
+.op:hover{border-color:var(--ink)}
+.op.edit{width:auto;padding:0 12px;font-weight:700}
+.op.del:hover{border-color:#C22;color:#C22}
+.add{
+  margin-top:14px;width:100%;padding:14px;border:1.5px dashed var(--line2);
+  border-radius:14px;background:transparent;font-weight:700;color:var(--muted);
+  transition:border-color .2s ease,color .2s ease;
+}
+.add:hover{border-color:var(--blue);color:var(--blue)}
+.empty{color:var(--muted);font-size:.9rem;padding:24px 4px}
+
+/* ---- form ---- */
+#formWrap{
+  display:none;margin-top:22px;background:#fff;border:1px solid var(--line2);
+  border-radius:18px;padding:26px 24px;box-shadow:0 24px 56px -36px rgba(14,27,51,.4);
+}
+#formWrap h2{font-weight:900;font-size:1.05rem;letter-spacing:.05em;margin-bottom:18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:700;font-size:.82rem;letter-spacing:.05em;margin-bottom:6px}
+.field label small{font-weight:400;color:var(--muted);margin-left:8px}
+.field input[type=text],.field textarea{
+  width:100%;padding:11px 14px;border:1px solid var(--line2);border-radius:10px;background:#fff;
+}
+.field textarea{min-height:120px;resize:vertical;line-height:1.9}
+.img-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#imgPrev{width:180px;height:110px;border-radius:10px;object-fit:cover;border:1px solid var(--line);display:none}
+.form-ops{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+
+/* ---- export ---- */
+#exportWrap{display:none;margin-top:22px;background:#fff;border:1px solid var(--line2);border-radius:18px;padding:26px 24px}
+#exportWrap h2{font-weight:900;font-size:1.05rem;margin-bottom:12px}
+#exportWrap ol{padding-left:1.4em;font-size:.9rem;color:var(--muted)}
+#exportWrap code{font-family:var(--mono);font-size:.82em;background:rgba(46,107,214,.08);padding:1px 6px;border-radius:4px;color:var(--blue)}
+#exportTxt{
+  width:100%;min-height:140px;margin-top:14px;font-family:var(--mono);font-size:.72rem;
+  padding:12px;border:1px solid var(--line);border-radius:10px;background:#F4F7FC;color:var(--muted);
+}
+#sizeInfo{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:8px}
+@media (max-width:640px){
+  .item{grid-template-columns:1fr;gap:10px}
+  .item .thumb{width:100%;height:120px}
+  .item .ops{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ログイン ===== -->
+<div id="login">
+  <div class="login-card">
+    <h1>CLIDAS-<span style="background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">MIRAI</span></h1>
+    <p class="sub">Members Only — Admin</p>
+    <input type="password" id="pass" placeholder="パスコードを入力" autocomplete="current-password">
+    <button id="loginBtn">ログイン</button>
+    <p id="loginMsg"></p>
+  </div>
+</div>
+
+<!-- ===== 管理画面 ===== -->
+<div id="app">
+  <div class="top">
+    <h1>CLIDAS-<em>MIRAI</em> 管理画面</h1>
+    <div class="io">
+      <label class="btn" style="display:inline-flex;align-items:center">
+        現在の mirai-data.js を読み込む
+        <input type="file" id="importFile" accept=".js,.json,text/javascript,application/json" style="display:none">
+      </label>
+      <button class="btn grad" id="exportBtn">mirai-data.js を書き出す</button>
+    </div>
+  </div>
+
+  <div class="notice">
+    <b>使い方：</b>①「現在の mirai-data.js を読み込む」で今のデータを取り込む（初回はこのまま編集開始でOK）→ ②項目を追加・編集 → ③「mirai-data.js を書き出す」でファイルをダウンロード → ④サイトの <b>clidas-mirai-white.html と同じ場所</b>にある mirai-data.js を上書きアップロード。<br>
+    <b>注意：</b>編集内容はこの画面上だけのものです。<b>書き出してアップロードするまでサイトには反映されず、画面を閉じると消えます。</b>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" id="tabNews">新着情報 <span class="count" id="cntNews"></span></button>
+    <button class="tab" id="tabEvent">イベント <span class="count" id="cntEvent"></span></button>
+  </div>
+
+  <div class="list" id="list"></div>
+  <button class="add" id="addBtn">＋ 新しい項目を追加</button>
+
+  <!-- 編集フォーム -->
+  <div id="formWrap">
+    <h2 id="formTitle">項目の編集</h2>
+    <div class="field">
+      <label>日付 <small>例：2026.09.15 / 2026.09 など自由形式</small></label>
+      <input type="text" id="fDate" placeholder="2026.09.15">
+    </div>
+    <div class="field">
+      <label>タイトル</label>
+      <input type="text" id="fTitle" placeholder="タイトルを入力">
+    </div>
+    <div class="field">
+      <label>本文 <small>改行はそのまま表示されます</small></label>
+      <textarea id="fBody" placeholder="本文を入力"></textarea>
+    </div>
+    <div class="field" id="fLinkField">
+      <label>リンク <small>任意。申込フォームや詳細ページのURL</small></label>
+      <input type="text" id="fLink" placeholder="https://...">
+    </div>
+    <div class="field">
+      <label>写真 <small>任意。自動で縮小・圧縮されます</small></label>
+      <div class="img-row">
+        <img id="imgPrev" alt="プレビュー">
+        <label class="btn" style="display:inline-flex;align-items:center">
+          画像を選択
+          <input type="file" id="fImg" accept="image/*" style="display:none">
+        </label>
+        <button class="btn" id="imgDel" style="display:none">画像を削除</button>
+      </div>
+    </div>
+    <div class="form-ops">
+      <button class="btn primary" id="saveBtn">保存</button>
+      <button class="btn" id="cancelBtn">キャンセル</button>
+    </div>
+  </div>
+
+  <!-- 書き出し -->
+  <div id="exportWrap">
+    <h2>書き出し完了 — 反映手順</h2>
+    <ol>
+      <li>ダウンロードされた <code>mirai-data.js</code> を確認する</li>
+      <li>サイト（<code>clidas-mirai-white.html</code>）と同じフォルダの <code>mirai-data.js</code> を、この新しいファイルで上書きする（GitHub Pages ならコミット、サーバーならアップロード）</li>
+      <li>サイトを再読み込みして表示を確認する</li>
+    </ol>
+    <p id="sizeInfo"></p>
+    <textarea id="exportTxt" readonly></textarea>
+    <div class="form-ops">
+      <button class="btn" id="copyBtn">内容をコピー</button>
+      <button class="btn" id="reDl">もう一度ダウンロード</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================
+     ★パスコード（チームで共有／必ず変更してください）
+     ※この方式は「編集画面の目隠し」です。データの書き換え自体は
+       ホスティング側（GitHub等）へのアップロード権限で守られます。
+     ============================================ */
+  var PASSCODE = "mirai2026";
+
+  var data = { news: [], events: [] };
+  var mode = "news";          // news | events
+  var editIndex = -1;         // -1 = 新規
+  var tmpImage = "";
+
+  /* ---------- login ---------- */
+  var loginBtn = document.getElementById("loginBtn");
+  var passEl = document.getElementById("pass");
+  function tryLogin(){
+    if(passEl.value === PASSCODE){
+      document.getElementById("login").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      renderList();
+    } else {
+      document.getElementById("loginMsg").textContent = "パスコードが違います";
+      passEl.value = "";
+    }
+  }
+  loginBtn.addEventListener("click", tryLogin);
+  passEl.addEventListener("keydown", function(e){ if(e.key === "Enter") tryLogin(); });
+
+  /* ---------- tabs ---------- */
+  var tabNews = document.getElementById("tabNews");
+  var tabEvent = document.getElementById("tabEvent");
+  function setMode(m){
+    mode = m;
+    tabNews.classList.toggle("on", m === "news");
+    tabEvent.classList.toggle("on", m === "events");
+    closeForm();
+    renderList();
+  }
+  tabNews.addEventListener("click", function(){ setMode("news"); });
+  tabEvent.addEventListener("click", function(){ setMode("events"); });
+
+  /* ---------- list ---------- */
+  var listEl = document.getElementById("list");
+  function renderList(){
+    listEl.innerHTML = "";
+    var arr = data[mode];
+    document.getElementById("cntNews").textContent = "(" + data.news.length + ")";
+    document.getElementById("cntEvent").textContent = "(" + data.events.length + ")";
+    if(!arr.length){
+      var em = document.createElement("p");
+      em.className = "empty";
+      em.textContent = "まだ項目がありません。「＋ 新しい項目を追加」から作成してください。";
+      listEl.appendChild(em);
+      return;
+    }
+    arr.forEach(function(it, i){
+      var row = document.createElement("div"); row.className = "item";
+      var th = document.createElement("img"); th.className = "thumb";
+      if(it.image) th.src = it.image; else th.removeAttribute("src");
+      th.alt = "";
+      var info = document.createElement("div"); info.className = "info";
+      var d = document.createElement("div"); d.className = "d"; d.textContent = it.date || "";
+      var h = document.createElement("h3"); h.textContent = it.title || "（無題）";
+      info.appendChild(d); info.appendChild(h);
+      var ops = document.createElement("div"); ops.className = "ops";
+      ops.appendChild(opBtn("↑", "上へ", function(){ move(i, -1); }));
+      ops.appendChild(opBtn("↓", "下へ", function(){ move(i, 1); }));
+      var ed = opBtn("編集", "編集", function(){ openForm(i); }); ed.classList.add("edit");
+      ops.appendChild(ed);
+      var del = opBtn("✕", "削除", function(){
+        if(confirm("「" + (it.title || "無題") + "」を削除しますか？")){
+          data[mode].splice(i, 1); closeForm(); renderList();
+        }
+      });
+      del.classList.add("del");
+      ops.appendChild(del);
+      row.appendChild(th); row.appendChild(info); row.appendChild(ops);
+      listEl.appendChild(row);
+    });
+  }
+  function opBtn(txt, label, fn){
+    var b = document.createElement("button");
+    b.className = "op"; b.textContent = txt; b.title = label;
+    b.setAttribute("aria-label", label);
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function move(i, d){
+    var arr = data[mode], j = i + d;
+    if(j < 0 || j >= arr.length) return;
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    renderList();
+  }
+
+  /* ---------- form ---------- */
+  var formWrap = document.getElementById("formWrap");
+  var fDate = document.getElementById("fDate");
+  var fTitle = document.getElementById("fTitle");
+  var fBody = document.getElementById("fBody");
+  var fLink = document.getElementById("fLink");
+  var fLinkField = document.getElementById("fLinkField");
+  var imgPrev = document.getElementById("imgPrev");
+  var imgDel = document.getElementById("imgDel");
+
+  document.getElementById("addBtn").addEventListener("click", function(){ openForm(-1); });
+
+  function openForm(i){
+    editIndex = i;
+    var it = i >= 0 ? data[mode][i] : { date:"", title:"", body:"", image:"", link:"" };
+    document.getElementById("formTitle").textContent =
+      (i >= 0 ? "項目の編集" : "新しい項目") + (mode === "news" ? "（新着情報）" : "（イベント）");
+    fDate.value = it.date || "";
+    fTitle.value = it.title || "";
+    fBody.value = it.body || "";
+    fLink.value = it.link || "";
+    fLinkField.style.display = mode === "events" ? "" : "none";
+    tmpImage = it.image || "";
+    updatePrev();
+    formWrap.style.display = "block";
+    document.getElementById("exportWrap").style.display = "none";
+    formWrap.scrollIntoView({behavior:"smooth", block:"start"});
+    fTitle.focus();
+  }
+  function closeForm(){ formWrap.style.display = "none"; editIndex = -1; tmpImage = ""; }
+  document.getElementById("cancelBtn").addEventListener("click", closeForm);
+
+  function updatePrev(){
+    if(tmpImage){
+      imgPrev.src = tmpImage; imgPrev.style.display = "block"; imgDel.style.display = "inline-flex";
+    } else {
+      imgPrev.removeAttribute("src"); imgPrev.style.display = "none"; imgDel.style.display = "none";
+    }
+  }
+  imgDel.addEventListener("click", function(){ tmpImage = ""; updatePrev(); });
+
+  document.getElementById("fImg").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      var img = new Image();
+      img.onload = function(){
+        var MAX = 1200;
+        var w = img.width, h = img.height;
+        if(w > MAX || h > MAX){
+          var r = Math.min(MAX / w, MAX / h);
+          w = Math.round(w * r); h = Math.round(h * r);
+        }
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        c.getContext("2d").drawImage(img, 0, 0, w, h);
+        tmpImage = c.toDataURL("image/jpeg", 0.82);
+        updatePrev();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", function(){
+    if(!fTitle.value.trim()){ alert("タイトルを入力してください"); return; }
+    var it = {
+      date: fDate.value.trim(),
+      title: fTitle.value.trim(),
+      body: fBody.value,
+      image: tmpImage
+    };
+    if(mode === "events") it.link = fLink.value.trim();
+    if(editIndex >= 0) data[mode][editIndex] = it;
+    else data[mode].unshift(it);   // 新規は先頭へ
+    closeForm();
+    renderList();
+  });
+
+  /* ---------- import ---------- */
+  document.getElementById("importFile").addEventListener("change", function(e){
+    var file = e.target.files && e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try{
+        var txt = ev.target.result;
+        var s = txt.indexOf("{"), en = txt.lastIndexOf("}");
+        if(s < 0 || en < 0) throw new Error("no json");
+        var obj = JSON.parse(txt.slice(s, en + 1));
+        data.news = Array.isArray(obj.news) ? obj.news : [];
+        data.events = Array.isArray(obj.events) ? obj.events : [];
+        closeForm();
+        renderList();
+        alert("読み込みました：新着情報 " + data.news.length + " 件／イベント " + data.events.length + " 件");
+      } catch(err){
+        alert("読み込みに失敗しました。mirai-data.js（またはそのJSON部分）を選択してください。");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+
+  /* ---------- export ---------- */
+  var exportWrap = document.getElementById("exportWrap");
+  var exportTxt = document.getElementById("exportTxt");
+  function buildFile(){
+    return "// CLIDAS-MIRAI サイトデータ（admin.htmlで生成）\n" +
+           "window.MIRAI_DATA = " + JSON.stringify({news:data.news, events:data.events}, null, 2) + ";\n";
+  }
+  function download(){
+    var content = buildFile();
+    var blob = new Blob([content], {type:"text/javascript;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mirai-data.js";
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    exportTxt.value = content;
+    var kb = Math.round(content.length / 1024);
+    document.getElementById("sizeInfo").textContent =
+      "ファイルサイズ: 約" + kb + " KB" + (kb > 4000 ? " ※大きすぎます。画像を減らしてください" : "");
+    exportWrap.style.display = "block";
+    closeForm();
+    exportWrap.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+  document.getElementById("exportBtn").addEventListener("click", download);
+  document.getElementById("reDl").addEventListener("click", download);
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    exportTxt.select();
+    document.execCommand("copy");
+    this.textContent = "コピーしました";
+    var self = this;
+    setTimeout(function(){ self.textContent = "内容をコピー"; }, 1500);
+  });
+})();
+</script>
+</body>
+</html>
