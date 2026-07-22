@@ -151,6 +151,9 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
   display:grid;place-items:center;color:var(--muted);font-size:.78rem;
 }
 .block-add{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.date-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.date-row input[type=text]{flex:1;min-width:180px;padding:11px 14px;border:1px solid var(--line2);border-radius:10px;background:#fff}
+.date-row input[type=date]{padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;color:var(--muted)}
 .form-ops{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
 
 /* ---- toast ---- */
@@ -220,8 +223,11 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
   <div id="formWrap">
     <h2 id="formTitle">項目の編集</h2>
     <div class="field">
-      <label>日付</label>
-      <input type="date" id="fDate">
+      <label>日付 <small>手入力（例：2026.09.15）／右のカレンダーからも選べます</small></label>
+      <div class="date-row">
+        <input type="text" id="fDate" placeholder="2026.09.15" inputmode="numeric" autocomplete="off">
+        <input type="date" id="fDatePick" aria-label="カレンダーで選択">
+      </div>
     </div>
     <div class="field">
       <label>タイトル</label>
@@ -492,6 +498,17 @@ function moveBlk(i,dir){
 $("addTextBtn").addEventListener("click", function(){ blocks.push({type:"text",value:""}); renderBlocks(); });
 $("addImgBtn").addEventListener("click", function(){ blocks.push({type:"image",value:""}); renderBlocks(); });
 
+// カレンダーで選ぶと、手入力欄(fDate)へ "2026.09.15" 形式で反映
+$("fDatePick").addEventListener("change", function(){
+  const v = fromDateInput($("fDatePick").value);
+  if(v) $("fDate").value = v;
+});
+// 手入力を整えたら、カレンダー側も追従（形式が取れる場合のみ）
+$("fDate").addEventListener("change", function(){
+  const di = toDateInput($("fDate").value);
+  if(di) $("fDatePick").value = di;
+});
+
 // 画像選択（ブロックindexを覚えて隠しinputを起動）
 let pickTargetIdx = -1;
 function pickImageFor(i){ pickTargetIdx = i; $("hiddenImgInput").click(); }
@@ -522,7 +539,8 @@ function openForm(it){
   editId = it ? it._id : null;
   const data = it || { date:"", title:"", link:"" };
   $("formTitle").textContent = (it ? "項目の編集" : "新しい項目") + (mode==="news" ? "（新着情報）" : "（イベント）");
-  $("fDate").value = toDateInput(data.date);
+  $("fDate").value = data.date || "";
+  $("fDatePick").value = toDateInput(data.date);
   $("fTitle").value = data.title || "";
   $("fLink").value = data.link || "";
   $("fLinkField").style.display = mode==="events" ? "" : "none";
@@ -546,6 +564,14 @@ function fromDateInput(s){
   const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
   return m ? (m[1] + "." + m[2] + "." + m[3]) : s;
 }
+// 手入力された日付を整える：数字3組が取れれば "YYYY.MM.DD" に、取れなければそのまま
+function normalizeDate(s){
+  s = (s||"").trim();
+  if(!s) return "";
+  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if(m) return m[1] + "." + ("0"+m[2]).slice(-2) + "." + ("0"+m[3]).slice(-2);
+  return s;  // 「2026.07」など自由形式はそのまま許可
+}
 
 $("saveBtn").addEventListener("click", saveItem);
 async function saveItem(){
@@ -557,7 +583,7 @@ async function saveItem(){
     .filter(function(b){ return b.value !== ""; });
 
   const item = {
-    date: fromDateInput($("fDate").value),
+    date: normalizeDate($("fDate").value),
     title: title,
     blocks: cleanBlocks,
     // 後方互換用（古いビューアでも最低限読めるように先頭要素を残す）
