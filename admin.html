@@ -121,7 +121,36 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
 }
 .field textarea{min-height:120px;resize:vertical;line-height:1.9}
 .img-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-#imgPrev{width:180px;height:110px;border-radius:10px;object-fit:cover;border:1px solid var(--line);display:none}
+/* ---- block builder ---- */
+#blocks{display:flex;flex-direction:column;gap:12px}
+.blk{
+  border:1px solid var(--line);border-radius:12px;padding:14px;background:#FCFDFF;
+  position:relative;
+}
+.blk-head{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;
+}
+.blk-kind{
+  font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;color:var(--blue);text-transform:uppercase;
+}
+.blk-ops{display:flex;gap:5px}
+.blk-op{
+  border:1px solid var(--line2);background:#fff;border-radius:7px;width:30px;height:30px;
+  font-size:.8rem;line-height:1;transition:border-color .2s ease,color .2s ease;
+}
+.blk-op:hover{border-color:var(--ink)}
+.blk-op.del:hover{border-color:#C22;color:#C22}
+.blk textarea{
+  width:100%;min-height:90px;resize:vertical;line-height:1.9;
+  padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:#fff;
+}
+.blk-img-area{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.blk-img-area img{width:150px;height:95px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.blk-img-area .ph{
+  width:150px;height:95px;border-radius:8px;border:1px dashed var(--line2);
+  display:grid;place-items:center;color:var(--muted);font-size:.78rem;
+}
+.block-add{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
 .form-ops{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
 
 /* ---- toast ---- */
@@ -191,37 +220,31 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
   <div id="formWrap">
     <h2 id="formTitle">項目の編集</h2>
     <div class="field">
-      <label>日付 <small>例：2026.09.15 / 2026.09 など自由形式</small></label>
-      <input type="text" id="fDate" placeholder="2026.09.15">
+      <label>日付</label>
+      <input type="date" id="fDate">
     </div>
     <div class="field">
       <label>タイトル</label>
       <input type="text" id="fTitle" placeholder="タイトルを入力">
     </div>
     <div class="field">
-      <label>本文 <small>改行はそのまま表示されます</small></label>
-      <textarea id="fBody" placeholder="本文を入力"></textarea>
+      <label>本文 <small>「文章」と「画像」を好きな順番で積み重ねられます</small></label>
+      <div id="blocks"></div>
+      <div class="block-add">
+        <button type="button" class="btn" id="addTextBtn">＋ 文章を追加</button>
+        <button type="button" class="btn" id="addImgBtn">＋ 画像を追加</button>
+      </div>
     </div>
     <div class="field" id="fLinkField">
       <label>リンク <small>任意。申込フォームや詳細ページのURL</small></label>
       <input type="text" id="fLink" placeholder="https://...">
-    </div>
-    <div class="field">
-      <label>写真 <small>任意。自動で縮小・圧縮されます</small></label>
-      <div class="img-row">
-        <img id="imgPrev" alt="プレビュー">
-        <label class="btn" style="display:inline-flex;align-items:center">
-          画像を選択
-          <input type="file" id="fImg" accept="image/*" style="display:none">
-        </label>
-        <button class="btn" id="imgDel" style="display:none">画像を削除</button>
-      </div>
     </div>
     <div class="form-ops">
       <button class="btn primary" id="saveBtn">保存してサイトに反映</button>
       <button class="btn" id="cancelBtn">キャンセル</button>
     </div>
   </div>
+  <input type="file" id="hiddenImgInput" accept="image/*" style="display:none">
 </div>
 
 <div id="busy"><div class="spin"></div></div>
@@ -249,7 +272,6 @@ const db = getFirestore(app);
 // ------- state -------
 let mode = "news";       // news | events
 let editId = null;       // 編集中ドキュメントID（新規はnull）
-let tmpImage = "";
 let cache = { news: [], events: [] };
 
 // ------- helpers -------
@@ -404,33 +426,78 @@ async function removeItem(it){
 $("addBtn").addEventListener("click", function(){ openForm(null); });
 $("cancelBtn").addEventListener("click", closeForm);
 
-function openForm(it){
-  editId = it ? it._id : null;
-  const data = it || { date:"", title:"", body:"", image:"", link:"" };
-  $("formTitle").textContent = (it ? "項目の編集" : "新しい項目") + (mode==="news" ? "（新着情報）" : "（イベント）");
-  $("fDate").value = data.date || "";
-  $("fTitle").value = data.title || "";
-  $("fBody").value = data.body || "";
-  $("fLink").value = data.link || "";
-  $("fLinkField").style.display = mode==="events" ? "" : "none";
-  tmpImage = data.image || "";
-  updatePrev();
-  $("formWrap").style.display = "block";
-  $("formWrap").scrollIntoView({behavior:"smooth", block:"start"});
-  $("fTitle").focus();
-}
-function closeForm(){ $("formWrap").style.display = "none"; editId = null; tmpImage = ""; }
+// ------- ブロック管理 -------
+// blocks = [{type:'text', value:'...'}, {type:'image', value:'dataURL'}, ...]
+let blocks = [];
 
-function updatePrev(){
-  const p = $("imgPrev"), del = $("imgDel");
-  if(tmpImage){ p.src = tmpImage; p.style.display = "block"; del.style.display = "inline-flex"; }
-  else { p.removeAttribute("src"); p.style.display = "none"; del.style.display = "none"; }
+// 既存データを blocks 配列に正規化
+function toBlocks(data){
+  if(Array.isArray(data.blocks) && data.blocks.length){
+    return data.blocks.map(function(b){ return { type:b.type, value:b.value || "" }; });
+  }
+  var arr = [];
+  if(data.body) arr.push({ type:"text", value:data.body });
+  if(data.image) arr.push({ type:"image", value:data.image });
+  if(!arr.length) arr.push({ type:"text", value:"" });  // 新規は文章1つで開始
+  return arr;
 }
-$("imgDel").addEventListener("click", function(){ tmpImage = ""; updatePrev(); });
 
-$("fImg").addEventListener("change", function(e){
+function renderBlocks(){
+  const box = $("blocks");
+  box.innerHTML = "";
+  blocks.forEach(function(blk, i){
+    const el = document.createElement("div"); el.className = "blk";
+    const head = document.createElement("div"); head.className = "blk-head";
+    const kind = document.createElement("span"); kind.className = "blk-kind";
+    kind.textContent = blk.type === "text" ? "文章" : "画像";
+    const ops = document.createElement("div"); ops.className = "blk-ops";
+    ops.appendChild(blkOp("↑","上へ", function(){ moveBlk(i,-1); }));
+    ops.appendChild(blkOp("↓","下へ", function(){ moveBlk(i,1); }));
+    const del = blkOp("✕","削除", function(){ blocks.splice(i,1); if(!blocks.length) blocks.push({type:"text",value:""}); renderBlocks(); });
+    del.classList.add("del"); ops.appendChild(del);
+    head.appendChild(kind); head.appendChild(ops);
+    el.appendChild(head);
+
+    if(blk.type === "text"){
+      const ta = document.createElement("textarea");
+      ta.value = blk.value || "";
+      ta.placeholder = "文章を入力（改行はそのまま表示されます）";
+      ta.addEventListener("input", function(){ blocks[i].value = ta.value; });
+      el.appendChild(ta);
+    } else {
+      const area = document.createElement("div"); area.className = "blk-img-area";
+      if(blk.value){
+        const im = document.createElement("img"); im.src = blk.value; im.alt = ""; area.appendChild(im);
+      } else {
+        const ph = document.createElement("div"); ph.className = "ph"; ph.textContent = "画像なし"; area.appendChild(ph);
+      }
+      const pick = document.createElement("button"); pick.className = "btn"; pick.type = "button";
+      pick.textContent = blk.value ? "画像を変更" : "画像を選択";
+      pick.addEventListener("click", function(){ pickImageFor(i); });
+      area.appendChild(pick);
+      el.appendChild(area);
+    }
+    box.appendChild(el);
+  });
+}
+function blkOp(txt,label,fn){
+  const b = document.createElement("button"); b.type="button"; b.className="blk-op";
+  b.textContent=txt; b.title=label; b.setAttribute("aria-label",label);
+  b.addEventListener("click", fn); return b;
+}
+function moveBlk(i,dir){
+  const j=i+dir; if(j<0||j>=blocks.length) return;
+  const t=blocks[i]; blocks[i]=blocks[j]; blocks[j]=t; renderBlocks();
+}
+$("addTextBtn").addEventListener("click", function(){ blocks.push({type:"text",value:""}); renderBlocks(); });
+$("addImgBtn").addEventListener("click", function(){ blocks.push({type:"image",value:""}); renderBlocks(); });
+
+// 画像選択（ブロックindexを覚えて隠しinputを起動）
+let pickTargetIdx = -1;
+function pickImageFor(i){ pickTargetIdx = i; $("hiddenImgInput").click(); }
+$("hiddenImgInput").addEventListener("change", function(e){
   const file = e.target.files && e.target.files[0];
-  if(!file) return;
+  if(!file || pickTargetIdx < 0) return;
   const reader = new FileReader();
   reader.onload = function(ev){
     const img = new Image();
@@ -441,8 +508,9 @@ $("fImg").addEventListener("change", function(e){
       const c = document.createElement("canvas");
       c.width = w; c.height = h;
       c.getContext("2d").drawImage(img, 0, 0, w, h);
-      tmpImage = c.toDataURL("image/jpeg", 0.78);
-      updatePrev();
+      blocks[pickTargetIdx].value = c.toDataURL("image/jpeg", 0.78);
+      pickTargetIdx = -1;
+      renderBlocks();
     };
     img.src = ev.target.result;
   };
@@ -450,15 +518,51 @@ $("fImg").addEventListener("change", function(e){
   e.target.value = "";
 });
 
+function openForm(it){
+  editId = it ? it._id : null;
+  const data = it || { date:"", title:"", link:"" };
+  $("formTitle").textContent = (it ? "項目の編集" : "新しい項目") + (mode==="news" ? "（新着情報）" : "（イベント）");
+  $("fDate").value = toDateInput(data.date);
+  $("fTitle").value = data.title || "";
+  $("fLink").value = data.link || "";
+  $("fLinkField").style.display = mode==="events" ? "" : "none";
+  blocks = toBlocks(data);
+  renderBlocks();
+  $("formWrap").style.display = "block";
+  $("formWrap").scrollIntoView({behavior:"smooth", block:"start"});
+  $("fTitle").focus();
+}
+function closeForm(){ $("formWrap").style.display = "none"; editId = null; blocks = []; }
+
+// 表示用日付 "2026.09.15" ⇔ input[type=date] 用 "2026-09-15" の相互変換
+function toDateInput(s){
+  if(!s) return "";
+  const m = String(s).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if(m) return m[1] + "-" + ("0"+m[2]).slice(-2) + "-" + ("0"+m[3]).slice(-2);
+  return "";
+}
+function fromDateInput(s){
+  if(!s) return "";
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[1] + "." + m[2] + "." + m[3]) : s;
+}
+
 $("saveBtn").addEventListener("click", saveItem);
 async function saveItem(){
   const title = $("fTitle").value.trim();
   if(!title){ alert("タイトルを入力してください"); return; }
+  // 空ブロックを除去
+  const cleanBlocks = blocks
+    .map(function(b){ return { type:b.type, value:(b.value||"") }; })
+    .filter(function(b){ return b.value !== ""; });
+
   const item = {
-    date: $("fDate").value.trim(),
+    date: fromDateInput($("fDate").value),
     title: title,
-    body: $("fBody").value,
-    image: tmpImage
+    blocks: cleanBlocks,
+    // 後方互換用（古いビューアでも最低限読めるように先頭要素を残す）
+    body: (cleanBlocks.find(function(b){return b.type==="text";})||{}).value || "",
+    image: (cleanBlocks.find(function(b){return b.type==="image";})||{}).value || ""
   };
   if(mode === "events") item.link = $("fLink").value.trim();
 
@@ -471,11 +575,10 @@ async function saveItem(){
       order = cur ? cur.order : Date.now();
     } else {
       id = "item_" + Date.now();
-      order = Date.now();   // 新規は最新=最大order=先頭
+      order = Date.now();
     }
     item.order = order;
     await setDoc(doc(db, mode, id), item);
-    // 反映
     const stored = Object.assign({}, item, { _id: id });
     if(editId){
       cache[mode] = cache[mode].map(function(x){ return x._id === editId ? stored : x; });
