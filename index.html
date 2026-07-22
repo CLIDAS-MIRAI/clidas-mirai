@@ -246,17 +246,28 @@ h2.sec-en{
   border-top:1px solid var(--line2);
 }
 /* ---------- contact form ---------- */
-/* ---------- X timeline (compact) ---------- */
+/* ---------- X (follow card) ---------- */
 .x-strip{padding:clamp(40px,6vw,72px) 0}
-.x-strip .wrap{max-width:460px}
-.x-strip-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;color:var(--ink)}
-.x-strip-head a{color:var(--ink);font-weight:800;font-size:1rem;letter-spacing:.03em;text-decoration:none;transition:color .25s ease}
-.x-strip-head a:hover{color:var(--org)}
-.x-embed{
-  border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;
-  min-height:120px;box-shadow:0 16px 38px -30px rgba(14,27,51,.28);
+.x-strip .wrap{max-width:560px}
+.x-card{
+  display:flex;align-items:center;gap:20px;text-decoration:none;
+  background:#0E1B33;color:#fff;border-radius:18px;padding:22px 26px;
+  box-shadow:0 22px 50px -30px rgba(14,27,51,.5);
+  transition:transform .3s ease,box-shadow .3s ease;
 }
-.x-embed .twitter-timeline{width:100%}
+.x-card:hover{transform:translateY(-4px);box-shadow:0 32px 64px -30px rgba(14,27,51,.6)}
+.x-card-icon{
+  flex:none;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.1);
+  display:grid;place-items:center;color:#fff;
+}
+.x-card-text{display:flex;flex-direction:column;gap:4px;flex:1}
+.x-card-name{font-family:var(--font-disp);font-weight:800;font-size:1.2rem;letter-spacing:.02em}
+.x-card-sub{font-size:.86rem;color:rgba(255,255,255,.7);letter-spacing:.03em}
+.x-card-arrow{
+  flex:none;font-family:var(--font-mono);font-size:1.2rem;color:rgba(255,255,255,.6);
+  transition:transform .3s ease,color .3s ease;
+}
+.x-card:hover .x-card-arrow{transform:translateX(6px);color:var(--org)}
 /* ---------- footer social icon ---------- */
 .foot-social{display:inline-flex;align-items:center;gap:14px}
 .foot-x{
@@ -957,17 +968,19 @@ footer{
   </div>
 </div>
 
-<!-- ===== X timeline (compact) ===== -->
+<!-- ===== X (Follow card) ===== -->
 <section class="x-strip" id="social">
   <div class="wrap">
-    <div class="x-strip-head">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-      <a href="https://x.com/clidas_mirai" target="_blank" rel="noopener">@clidas_mirai</a>
-    </div>
-    <div class="x-embed">
-      <a class="twitter-timeline" data-height="720" data-theme="light" data-chrome="noheader nofooter transparent"
-         href="https://twitter.com/clidas_mirai?ref_src=twsrc%5Etfw">Posts by @clidas_mirai</a>
-    </div>
+    <a class="x-card" href="https://x.com/clidas_mirai" target="_blank" rel="noopener">
+      <span class="x-card-icon">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+      </span>
+      <span class="x-card-text">
+        <span class="x-card-name">@clidas_mirai</span>
+        <span class="x-card-sub">最新の活動やお知らせは X で発信中</span>
+      </span>
+      <span class="x-card-arrow">→</span>
+    </a>
   </div>
 </section>
 
@@ -994,9 +1007,6 @@ footer{
     </div>
   </div>
 </footer>
-
-<!-- X (Twitter) widget -->
-<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
 
 <script type="module">
   // ===== Firebase 読み込み（NEWS / EVENT をFirestoreからLIVE取得）=====
