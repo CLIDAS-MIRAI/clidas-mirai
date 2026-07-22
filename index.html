@@ -59,22 +59,22 @@ img,svg{display:block}
   border-bottom-color:var(--line);
 }
 .nav-inner{
-  max-width:1240px;margin:0 auto;padding:16px 28px;
+  max-width:1240px;margin:0 auto;padding:12px 28px;
   display:flex;align-items:center;justify-content:space-between;gap:16px;
 }
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand svg{width:38px;height:26px;flex:none}
+.brand svg{width:66px;height:46px;flex:none}
 .brand-name{
-  font-family:var(--font-disp);font-weight:800;font-size:1rem;
-  letter-spacing:.05em;white-space:nowrap;
+  font-family:var(--font-disp);font-weight:800;font-size:1.78rem;
+  letter-spacing:.04em;white-space:nowrap;
 }
 .brand-name em{
   font-style:normal;
   background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
 }
-.nav-links{display:flex;align-items:center;gap:28px;list-style:none}
+.nav-links{display:flex;align-items:center;gap:24px;list-style:none}
 .nav-links a{
-  font-family:var(--font-mono);font-size:.7rem;letter-spacing:.18em;
+  font-family:var(--font-mono);font-size:.82rem;letter-spacing:.14em;
   text-decoration:none;color:var(--muted);text-transform:uppercase;
   transition:color .25s ease;
 }
@@ -192,7 +192,6 @@ img,svg{display:block}
   gap:clamp(36px,6vw,96px);align-items:start;
 }
 .split .sec-head{position:sticky;top:130px;margin-bottom:0}
-.split .sec-en{font-size:clamp(2.6rem,4.2vw,3.8rem);word-break:break-word}
 h2.sec-en{
   font-family:var(--font-disp);font-weight:800;
   font-size:clamp(2.9rem,8vw,5.8rem);line-height:1;letter-spacing:.01em;
@@ -247,6 +246,13 @@ h2.sec-en{
   border-top:1px solid var(--line2);
 }
 /* ---------- contact form ---------- */
+#contact .split{grid-template-columns:minmax(360px,460px) 1fr;gap:clamp(48px,7vw,120px)}
+.contact-body .join-lead{
+  font-weight:700;font-size:clamp(1.18rem,2.5vw,1.7rem);
+  line-height:2.3;letter-spacing:.07em;max-width:none;
+}
+.contact-body .sub{margin-top:clamp(28px,4vw,40px);color:var(--muted);max-width:40em}
+.contact-body .hero-actions{margin-top:36px}
 .research-holder{
   margin-top:clamp(34px,5vw,56px);border:1px dashed var(--line2);border-radius:18px;
   padding:clamp(40px,6vw,64px);text-align:center;background:#fff;
@@ -844,8 +850,7 @@ footer{
       <h2 class="sec-en">CONTACT</h2>
       <p class="sec-jp">お問い合わせ</p>
     </div>
-    <div data-reveal>
-      <div class="join-rule" aria-hidden="true"></div>
+    <div class="contact-body" data-reveal>
       <p class="join-lead">CLIDAS-MIRAI への<br>お問い合わせはこちらから。</p>
       <p class="sub">共同研究・取材・講演のご依頼、参加・連携のご相談など、お気軽にご連絡ください。（メンバー公募は現在準備中です）</p>
       <div class="hero-actions">
