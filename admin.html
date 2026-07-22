@@ -35,15 +35,17 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
 .login-card h1{font-family:var(--disp);font-weight:800;font-size:1.5rem;letter-spacing:.04em}
 .login-card .sub{margin-top:6px;font-family:var(--mono);font-size:.66rem;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
 .login-card input{
-  margin-top:26px;width:100%;padding:13px 16px;border:1px solid var(--line2);
+  margin-top:16px;width:100%;padding:13px 16px;border:1px solid var(--line2);
   border-radius:10px;background:#fff;
 }
+.login-card input:first-of-type{margin-top:26px}
 .login-card button{
-  margin-top:14px;width:100%;padding:13px;border:none;border-radius:10px;
+  margin-top:16px;width:100%;padding:13px;border:none;border-radius:10px;
   background:var(--ink);color:#fff;font-weight:700;letter-spacing:.06em;
   transition:transform .2s ease,box-shadow .2s ease;
 }
 .login-card button:hover{transform:translateY(-2px);box-shadow:0 12px 26px -12px rgba(14,27,51,.5)}
+.login-card button:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none}
 #loginMsg{margin-top:12px;font-size:.82rem;color:#C22;min-height:1.4em}
 
 /* ---- app ---- */
@@ -54,7 +56,8 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
 }
 .top h1{font-family:var(--disp);font-weight:800;font-size:1.25rem;letter-spacing:.04em}
 .top h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.top .io{display:flex;gap:10px;flex-wrap:wrap}
+.top .io{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top .who{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
 .btn{
   border:1px solid var(--line2);background:#fff;border-radius:999px;
   padding:9px 18px;font-weight:700;font-size:.85rem;letter-spacing:.03em;
@@ -64,10 +67,10 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
 .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn.grad{background:var(--grad);color:#fff;border-color:transparent}
 .notice{
-  margin-top:18px;border:1px solid rgba(244,123,32,.4);background:rgba(244,123,32,.07);
+  margin-top:18px;border:1px solid rgba(46,107,214,.35);background:rgba(46,107,214,.06);
   border-radius:12px;padding:14px 18px;font-size:.86rem;line-height:1.9;
 }
-.notice b{color:#B4560A}
+.notice b{color:var(--blue)}
 .tabs{display:flex;gap:8px;margin-top:26px}
 .tab{
   border:1px solid var(--line2);background:#fff;border-radius:999px;
@@ -121,16 +124,26 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
 #imgPrev{width:180px;height:110px;border-radius:10px;object-fit:cover;border:1px solid var(--line);display:none}
 .form-ops{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
 
-/* ---- export ---- */
-#exportWrap{display:none;margin-top:22px;background:#fff;border:1px solid var(--line2);border-radius:18px;padding:26px 24px}
-#exportWrap h2{font-weight:900;font-size:1.05rem;margin-bottom:12px}
-#exportWrap ol{padding-left:1.4em;font-size:.9rem;color:var(--muted)}
-#exportWrap code{font-family:var(--mono);font-size:.82em;background:rgba(46,107,214,.08);padding:1px 6px;border-radius:4px;color:var(--blue)}
-#exportTxt{
-  width:100%;min-height:140px;margin-top:14px;font-family:var(--mono);font-size:.72rem;
-  padding:12px;border:1px solid var(--line);border-radius:10px;background:#F4F7FC;color:var(--muted);
+/* ---- toast ---- */
+#toast{
+  position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:12px 24px;border-radius:999px;
+  font-weight:700;font-size:.85rem;opacity:0;pointer-events:none;
+  transition:opacity .3s ease,transform .3s ease;z-index:200;
 }
-#sizeInfo{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:8px}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#C22}
+
+/* ---- overlay ---- */
+#busy{
+  position:fixed;inset:0;background:rgba(250,251,253,.6);z-index:150;
+  display:none;place-items:center;
+}
+#busy.show{display:grid}
+.spin{width:34px;height:34px;border:3px solid var(--line2);border-top-color:var(--blue);
+  border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
 @media (max-width:640px){
   .item{grid-template-columns:1fr;gap:10px}
   .item .thumb{width:100%;height:120px}
@@ -145,7 +158,8 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
   <div class="login-card">
     <h1>CLIDAS-<span style="background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">MIRAI</span></h1>
     <p class="sub">Members Only — Admin</p>
-    <input type="password" id="pass" placeholder="パスコードを入力" autocomplete="current-password">
+    <input type="email" id="email" placeholder="メールアドレス" autocomplete="username">
+    <input type="password" id="pass" placeholder="パスワード" autocomplete="current-password">
     <button id="loginBtn">ログイン</button>
     <p id="loginMsg"></p>
   </div>
@@ -156,17 +170,13 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
   <div class="top">
     <h1>CLIDAS-<em>MIRAI</em> 管理画面</h1>
     <div class="io">
-      <label class="btn" style="display:inline-flex;align-items:center">
-        現在の mirai-data.js を読み込む
-        <input type="file" id="importFile" accept=".js,.json,text/javascript,application/json" style="display:none">
-      </label>
-      <button class="btn grad" id="exportBtn">mirai-data.js を書き出す</button>
+      <span class="who" id="whoami"></span>
+      <button class="btn" id="logoutBtn">ログアウト</button>
     </div>
   </div>
 
   <div class="notice">
-    <b>使い方：</b>①「現在の mirai-data.js を読み込む」で今のデータを取り込む（初回はこのまま編集開始でOK）→ ②項目を追加・編集 → ③「mirai-data.js を書き出す」でファイルをダウンロード → ④サイトの <b>clidas-mirai-white.html と同じ場所</b>にある mirai-data.js を上書きアップロード。<br>
-    <b>注意：</b>編集内容はこの画面上だけのものです。<b>書き出してアップロードするまでサイトには反映されず、画面を閉じると消えます。</b>
+    <b>入力した内容は「保存」を押すとすぐにサイトへ反映されます。</b> 書き出しやアップロードは不要です。写真も添付すると自動で縮小して保存されます。
   </div>
 
   <div class="tabs">
@@ -208,264 +218,283 @@ input,textarea{font-family:var(--jp);font-size:.95rem;color:var(--ink)}
       </div>
     </div>
     <div class="form-ops">
-      <button class="btn primary" id="saveBtn">保存</button>
+      <button class="btn primary" id="saveBtn">保存してサイトに反映</button>
       <button class="btn" id="cancelBtn">キャンセル</button>
-    </div>
-  </div>
-
-  <!-- 書き出し -->
-  <div id="exportWrap">
-    <h2>書き出し完了 — 反映手順</h2>
-    <ol>
-      <li>ダウンロードされた <code>mirai-data.js</code> を確認する</li>
-      <li>サイト（<code>clidas-mirai-white.html</code>）と同じフォルダの <code>mirai-data.js</code> を、この新しいファイルで上書きする（GitHub Pages ならコミット、サーバーならアップロード）</li>
-      <li>サイトを再読み込みして表示を確認する</li>
-    </ol>
-    <p id="sizeInfo"></p>
-    <textarea id="exportTxt" readonly></textarea>
-    <div class="form-ops">
-      <button class="btn" id="copyBtn">内容をコピー</button>
-      <button class="btn" id="reDl">もう一度ダウンロード</button>
     </div>
   </div>
 </div>
 
-<script>
-(function(){
-  "use strict";
+<div id="busy"><div class="spin"></div></div>
+<div id="toast"></div>
 
-  /* ============================================
-     ★パスコード（チームで共有／必ず変更してください）
-     ※この方式は「編集画面の目隠し」です。データの書き換え自体は
-       ホスティング側（GitHub等）へのアップロード権限で守られます。
-     ============================================ */
-  var PASSCODE = "mirai2026";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, query, orderBy }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  var data = { news: [], events: [] };
-  var mode = "news";          // news | events
-  var editIndex = -1;         // -1 = 新規
-  var tmpImage = "";
+const firebaseConfig = {
+  apiKey: "AIzaSyDYgWpeBj37g_BgrWwJJY7JfNHud_xpm_U",
+  authDomain: "clidas-mirai.firebaseapp.com",
+  projectId: "clidas-mirai",
+  storageBucket: "clidas-mirai.firebasestorage.app",
+  messagingSenderId: "636727429962",
+  appId: "1:636727429962:web:b81dcf33a05695283a4fb3"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-  /* ---------- login ---------- */
-  var loginBtn = document.getElementById("loginBtn");
-  var passEl = document.getElementById("pass");
-  function tryLogin(){
-    if(passEl.value === PASSCODE){
-      document.getElementById("login").style.display = "none";
-      document.getElementById("app").style.display = "block";
-      renderList();
+// ------- state -------
+let mode = "news";       // news | events
+let editId = null;       // 編集中ドキュメントID（新規はnull）
+let tmpImage = "";
+let cache = { news: [], events: [] };
+
+// ------- helpers -------
+const $ = function(id){ return document.getElementById(id); };
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg;
+  t.className = isErr ? "err show" : "show";
+  setTimeout(function(){ t.className = t.className.replace("show","").trim(); }, 2400);
+}
+function busy(on){ $("busy").classList.toggle("show", !!on); }
+function pad2(n){ return (n<10?"0":"")+n; }
+
+// ------- auth -------
+$("loginBtn").addEventListener("click", doLogin);
+$("pass").addEventListener("keydown", function(e){ if(e.key==="Enter") doLogin(); });
+$("email").addEventListener("keydown", function(e){ if(e.key==="Enter") $("pass").focus(); });
+
+function doLogin(){
+  const email = $("email").value.trim();
+  const pass = $("pass").value;
+  $("loginMsg").textContent = "";
+  $("loginBtn").disabled = true;
+  signInWithEmailAndPassword(auth, email, pass)
+    .catch(function(err){
+      let m = "ログインに失敗しました";
+      if(err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found")
+        m = "メールアドレスまたはパスワードが違います";
+      else if(err.code === "auth/invalid-email") m = "メールアドレスの形式が正しくありません";
+      else if(err.code === "auth/too-many-requests") m = "試行回数が多すぎます。しばらく待ってください";
+      $("loginMsg").textContent = m;
+    })
+    .finally(function(){ $("loginBtn").disabled = false; });
+}
+
+$("logoutBtn").addEventListener("click", function(){ signOut(auth); });
+
+onAuthStateChanged(auth, function(user){
+  if(user){
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    $("whoami").textContent = user.email;
+    loadAll();
+  } else {
+    $("app").style.display = "none";
+    $("login").style.display = "grid";
+    $("pass").value = "";
+  }
+});
+
+// ------- load -------
+async function loadAll(){
+  busy(true);
+  try {
+    cache.news = await loadCol("news");
+    cache.events = await loadCol("events");
+    renderList();
+  } catch(e){
+    console.error(e); toast("読み込みに失敗しました", true);
+  } finally { busy(false); }
+}
+async function loadCol(name){
+  const q = query(collection(db, name), orderBy("order","desc"));
+  const snap = await getDocs(q);
+  const arr = [];
+  snap.forEach(function(d){ const o = d.data(); o._id = d.id; arr.push(o); });
+  return arr;
+}
+
+// ------- tabs -------
+$("tabNews").addEventListener("click", function(){ setMode("news"); });
+$("tabEvent").addEventListener("click", function(){ setMode("events"); });
+function setMode(m){
+  mode = m;
+  $("tabNews").classList.toggle("on", m==="news");
+  $("tabEvent").classList.toggle("on", m==="events");
+  closeForm();
+  renderList();
+}
+
+// ------- list -------
+function renderList(){
+  const listEl = $("list");
+  listEl.innerHTML = "";
+  const arr = cache[mode];
+  $("cntNews").textContent = "(" + cache.news.length + ")";
+  $("cntEvent").textContent = "(" + cache.events.length + ")";
+  if(!arr.length){
+    const em = document.createElement("p");
+    em.className = "empty";
+    em.textContent = "まだ項目がありません。「＋ 新しい項目を追加」から作成してください。";
+    listEl.appendChild(em);
+    return;
+  }
+  arr.forEach(function(it, i){
+    const row = document.createElement("div"); row.className = "item";
+    const th = document.createElement("img"); th.className = "thumb";
+    if(it.image) th.src = it.image; else th.removeAttribute("src");
+    th.alt = "";
+    const info = document.createElement("div"); info.className = "info";
+    const d = document.createElement("div"); d.className = "d"; d.textContent = it.date || "";
+    const h = document.createElement("h3"); h.textContent = it.title || "（無題）";
+    info.appendChild(d); info.appendChild(h);
+    const ops = document.createElement("div"); ops.className = "ops";
+    ops.appendChild(opBtn("↑","上へ", function(){ move(i,-1); }));
+    ops.appendChild(opBtn("↓","下へ", function(){ move(i,1); }));
+    const ed = opBtn("編集","編集", function(){ openForm(it); }); ed.classList.add("edit");
+    ops.appendChild(ed);
+    const del = opBtn("✕","削除", function(){ removeItem(it); }); del.classList.add("del");
+    ops.appendChild(del);
+    row.appendChild(th); row.appendChild(info); row.appendChild(ops);
+    listEl.appendChild(row);
+  });
+}
+function opBtn(txt,label,fn){
+  const b = document.createElement("button");
+  b.className = "op"; b.textContent = txt; b.title = label; b.setAttribute("aria-label", label);
+  b.addEventListener("click", fn); return b;
+}
+
+// order は「大きいほど上」。並べ替えは隣接2件の order を入れ替えて保存。
+async function move(i, dir){
+  const arr = cache[mode];
+  const j = i + dir;
+  if(j < 0 || j >= arr.length) return;
+  busy(true);
+  try {
+    const a = arr[i], b = arr[j];
+    const ao = a.order, bo = b.order;
+    a.order = bo; b.order = ao;
+    await setDoc(doc(db, mode, a._id), stripId(a));
+    await setDoc(doc(db, mode, b._id), stripId(b));
+    arr[i] = b; arr[j] = a;
+    renderList();
+  } catch(e){ console.error(e); toast("並べ替えに失敗しました", true); }
+  finally { busy(false); }
+}
+
+async function removeItem(it){
+  if(!confirm("「" + (it.title || "無題") + "」を削除しますか？")) return;
+  busy(true);
+  try {
+    await deleteDoc(doc(db, mode, it._id));
+    cache[mode] = cache[mode].filter(function(x){ return x._id !== it._id; });
+    closeForm(); renderList();
+    toast("削除しました");
+  } catch(e){ console.error(e); toast("削除に失敗しました", true); }
+  finally { busy(false); }
+}
+
+// ------- form -------
+$("addBtn").addEventListener("click", function(){ openForm(null); });
+$("cancelBtn").addEventListener("click", closeForm);
+
+function openForm(it){
+  editId = it ? it._id : null;
+  const data = it || { date:"", title:"", body:"", image:"", link:"" };
+  $("formTitle").textContent = (it ? "項目の編集" : "新しい項目") + (mode==="news" ? "（新着情報）" : "（イベント）");
+  $("fDate").value = data.date || "";
+  $("fTitle").value = data.title || "";
+  $("fBody").value = data.body || "";
+  $("fLink").value = data.link || "";
+  $("fLinkField").style.display = mode==="events" ? "" : "none";
+  tmpImage = data.image || "";
+  updatePrev();
+  $("formWrap").style.display = "block";
+  $("formWrap").scrollIntoView({behavior:"smooth", block:"start"});
+  $("fTitle").focus();
+}
+function closeForm(){ $("formWrap").style.display = "none"; editId = null; tmpImage = ""; }
+
+function updatePrev(){
+  const p = $("imgPrev"), del = $("imgDel");
+  if(tmpImage){ p.src = tmpImage; p.style.display = "block"; del.style.display = "inline-flex"; }
+  else { p.removeAttribute("src"); p.style.display = "none"; del.style.display = "none"; }
+}
+$("imgDel").addEventListener("click", function(){ tmpImage = ""; updatePrev(); });
+
+$("fImg").addEventListener("change", function(e){
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    const img = new Image();
+    img.onload = function(){
+      const MAX = 1000;
+      let w = img.width, h = img.height;
+      if(w > MAX || h > MAX){ const r = Math.min(MAX/w, MAX/h); w = Math.round(w*r); h = Math.round(h*r); }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      tmpImage = c.toDataURL("image/jpeg", 0.78);
+      updatePrev();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+});
+
+$("saveBtn").addEventListener("click", saveItem);
+async function saveItem(){
+  const title = $("fTitle").value.trim();
+  if(!title){ alert("タイトルを入力してください"); return; }
+  const item = {
+    date: $("fDate").value.trim(),
+    title: title,
+    body: $("fBody").value,
+    image: tmpImage
+  };
+  if(mode === "events") item.link = $("fLink").value.trim();
+
+  busy(true);
+  try {
+    let id, order;
+    if(editId){
+      id = editId;
+      const cur = cache[mode].find(function(x){ return x._id === editId; });
+      order = cur ? cur.order : Date.now();
     } else {
-      document.getElementById("loginMsg").textContent = "パスコードが違います";
-      passEl.value = "";
+      id = "item_" + Date.now();
+      order = Date.now();   // 新規は最新=最大order=先頭
     }
-  }
-  loginBtn.addEventListener("click", tryLogin);
-  passEl.addEventListener("keydown", function(e){ if(e.key === "Enter") tryLogin(); });
-
-  /* ---------- tabs ---------- */
-  var tabNews = document.getElementById("tabNews");
-  var tabEvent = document.getElementById("tabEvent");
-  function setMode(m){
-    mode = m;
-    tabNews.classList.toggle("on", m === "news");
-    tabEvent.classList.toggle("on", m === "events");
-    closeForm();
-    renderList();
-  }
-  tabNews.addEventListener("click", function(){ setMode("news"); });
-  tabEvent.addEventListener("click", function(){ setMode("events"); });
-
-  /* ---------- list ---------- */
-  var listEl = document.getElementById("list");
-  function renderList(){
-    listEl.innerHTML = "";
-    var arr = data[mode];
-    document.getElementById("cntNews").textContent = "(" + data.news.length + ")";
-    document.getElementById("cntEvent").textContent = "(" + data.events.length + ")";
-    if(!arr.length){
-      var em = document.createElement("p");
-      em.className = "empty";
-      em.textContent = "まだ項目がありません。「＋ 新しい項目を追加」から作成してください。";
-      listEl.appendChild(em);
-      return;
-    }
-    arr.forEach(function(it, i){
-      var row = document.createElement("div"); row.className = "item";
-      var th = document.createElement("img"); th.className = "thumb";
-      if(it.image) th.src = it.image; else th.removeAttribute("src");
-      th.alt = "";
-      var info = document.createElement("div"); info.className = "info";
-      var d = document.createElement("div"); d.className = "d"; d.textContent = it.date || "";
-      var h = document.createElement("h3"); h.textContent = it.title || "（無題）";
-      info.appendChild(d); info.appendChild(h);
-      var ops = document.createElement("div"); ops.className = "ops";
-      ops.appendChild(opBtn("↑", "上へ", function(){ move(i, -1); }));
-      ops.appendChild(opBtn("↓", "下へ", function(){ move(i, 1); }));
-      var ed = opBtn("編集", "編集", function(){ openForm(i); }); ed.classList.add("edit");
-      ops.appendChild(ed);
-      var del = opBtn("✕", "削除", function(){
-        if(confirm("「" + (it.title || "無題") + "」を削除しますか？")){
-          data[mode].splice(i, 1); closeForm(); renderList();
-        }
-      });
-      del.classList.add("del");
-      ops.appendChild(del);
-      row.appendChild(th); row.appendChild(info); row.appendChild(ops);
-      listEl.appendChild(row);
-    });
-  }
-  function opBtn(txt, label, fn){
-    var b = document.createElement("button");
-    b.className = "op"; b.textContent = txt; b.title = label;
-    b.setAttribute("aria-label", label);
-    b.addEventListener("click", fn);
-    return b;
-  }
-  function move(i, d){
-    var arr = data[mode], j = i + d;
-    if(j < 0 || j >= arr.length) return;
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-    renderList();
-  }
-
-  /* ---------- form ---------- */
-  var formWrap = document.getElementById("formWrap");
-  var fDate = document.getElementById("fDate");
-  var fTitle = document.getElementById("fTitle");
-  var fBody = document.getElementById("fBody");
-  var fLink = document.getElementById("fLink");
-  var fLinkField = document.getElementById("fLinkField");
-  var imgPrev = document.getElementById("imgPrev");
-  var imgDel = document.getElementById("imgDel");
-
-  document.getElementById("addBtn").addEventListener("click", function(){ openForm(-1); });
-
-  function openForm(i){
-    editIndex = i;
-    var it = i >= 0 ? data[mode][i] : { date:"", title:"", body:"", image:"", link:"" };
-    document.getElementById("formTitle").textContent =
-      (i >= 0 ? "項目の編集" : "新しい項目") + (mode === "news" ? "（新着情報）" : "（イベント）");
-    fDate.value = it.date || "";
-    fTitle.value = it.title || "";
-    fBody.value = it.body || "";
-    fLink.value = it.link || "";
-    fLinkField.style.display = mode === "events" ? "" : "none";
-    tmpImage = it.image || "";
-    updatePrev();
-    formWrap.style.display = "block";
-    document.getElementById("exportWrap").style.display = "none";
-    formWrap.scrollIntoView({behavior:"smooth", block:"start"});
-    fTitle.focus();
-  }
-  function closeForm(){ formWrap.style.display = "none"; editIndex = -1; tmpImage = ""; }
-  document.getElementById("cancelBtn").addEventListener("click", closeForm);
-
-  function updatePrev(){
-    if(tmpImage){
-      imgPrev.src = tmpImage; imgPrev.style.display = "block"; imgDel.style.display = "inline-flex";
+    item.order = order;
+    await setDoc(doc(db, mode, id), item);
+    // 反映
+    const stored = Object.assign({}, item, { _id: id });
+    if(editId){
+      cache[mode] = cache[mode].map(function(x){ return x._id === editId ? stored : x; });
     } else {
-      imgPrev.removeAttribute("src"); imgPrev.style.display = "none"; imgDel.style.display = "none";
+      cache[mode].unshift(stored);
     }
-  }
-  imgDel.addEventListener("click", function(){ tmpImage = ""; updatePrev(); });
+    closeForm(); renderList();
+    toast("保存しました。サイトに反映されます");
+  } catch(e){
+    console.error(e);
+    toast("保存に失敗しました", true);
+  } finally { busy(false); }
+}
 
-  document.getElementById("fImg").addEventListener("change", function(e){
-    var file = e.target.files && e.target.files[0];
-    if(!file) return;
-    var reader = new FileReader();
-    reader.onload = function(ev){
-      var img = new Image();
-      img.onload = function(){
-        var MAX = 1200;
-        var w = img.width, h = img.height;
-        if(w > MAX || h > MAX){
-          var r = Math.min(MAX / w, MAX / h);
-          w = Math.round(w * r); h = Math.round(h * r);
-        }
-        var c = document.createElement("canvas");
-        c.width = w; c.height = h;
-        c.getContext("2d").drawImage(img, 0, 0, w, h);
-        tmpImage = c.toDataURL("image/jpeg", 0.82);
-        updatePrev();
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
-  });
-
-  document.getElementById("saveBtn").addEventListener("click", function(){
-    if(!fTitle.value.trim()){ alert("タイトルを入力してください"); return; }
-    var it = {
-      date: fDate.value.trim(),
-      title: fTitle.value.trim(),
-      body: fBody.value,
-      image: tmpImage
-    };
-    if(mode === "events") it.link = fLink.value.trim();
-    if(editIndex >= 0) data[mode][editIndex] = it;
-    else data[mode].unshift(it);   // 新規は先頭へ
-    closeForm();
-    renderList();
-  });
-
-  /* ---------- import ---------- */
-  document.getElementById("importFile").addEventListener("change", function(e){
-    var file = e.target.files && e.target.files[0];
-    if(!file) return;
-    var reader = new FileReader();
-    reader.onload = function(ev){
-      try{
-        var txt = ev.target.result;
-        var s = txt.indexOf("{"), en = txt.lastIndexOf("}");
-        if(s < 0 || en < 0) throw new Error("no json");
-        var obj = JSON.parse(txt.slice(s, en + 1));
-        data.news = Array.isArray(obj.news) ? obj.news : [];
-        data.events = Array.isArray(obj.events) ? obj.events : [];
-        closeForm();
-        renderList();
-        alert("読み込みました：新着情報 " + data.news.length + " 件／イベント " + data.events.length + " 件");
-      } catch(err){
-        alert("読み込みに失敗しました。mirai-data.js（またはそのJSON部分）を選択してください。");
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  });
-
-  /* ---------- export ---------- */
-  var exportWrap = document.getElementById("exportWrap");
-  var exportTxt = document.getElementById("exportTxt");
-  function buildFile(){
-    return "// CLIDAS-MIRAI サイトデータ（admin.htmlで生成）\n" +
-           "window.MIRAI_DATA = " + JSON.stringify({news:data.news, events:data.events}, null, 2) + ";\n";
-  }
-  function download(){
-    var content = buildFile();
-    var blob = new Blob([content], {type:"text/javascript;charset=utf-8"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "mirai-data.js";
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    exportTxt.value = content;
-    var kb = Math.round(content.length / 1024);
-    document.getElementById("sizeInfo").textContent =
-      "ファイルサイズ: 約" + kb + " KB" + (kb > 4000 ? " ※大きすぎます。画像を減らしてください" : "");
-    exportWrap.style.display = "block";
-    closeForm();
-    exportWrap.scrollIntoView({behavior:"smooth", block:"start"});
-  }
-  document.getElementById("exportBtn").addEventListener("click", download);
-  document.getElementById("reDl").addEventListener("click", download);
-  document.getElementById("copyBtn").addEventListener("click", function(){
-    exportTxt.select();
-    document.execCommand("copy");
-    this.textContent = "コピーしました";
-    var self = this;
-    setTimeout(function(){ self.textContent = "内容をコピー"; }, 1500);
-  });
-})();
+function stripId(o){
+  const c = Object.assign({}, o);
+  delete c._id;
+  return c;
+}
 </script>
 </body>
 </html>

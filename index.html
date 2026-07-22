@@ -756,7 +756,45 @@ footer{
   </div>
 </footer>
 
-<script src="mirai-data.js"></script>
+<script type="module">
+  // ===== Firebase 読み込み（NEWS / EVENT をFirestoreからLIVE取得）=====
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, getDocs, orderBy, query }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDYgWpeBj37g_BgrWwJJY7JfNHud_xpm_U",
+    authDomain: "clidas-mirai.firebaseapp.com",
+    projectId: "clidas-mirai",
+    storageBucket: "clidas-mirai.firebasestorage.app",
+    messagingSenderId: "636727429962",
+    appId: "1:636727429962:web:b81dcf33a05695283a4fb3"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  async function loadCollection(name){
+    try {
+      const q = query(collection(db, name), orderBy("order", "desc"));
+      const snap = await getDocs(q);
+      const arr = [];
+      snap.forEach(function(doc){ arr.push(doc.data()); });
+      return arr;
+    } catch(e){
+      console.error("load " + name + " failed:", e);
+      return null;
+    }
+  }
+
+  window.__miraiLoadData = async function(){
+    const news = await loadCollection("news");
+    const events = await loadCollection("events");
+    return {
+      news: news === null ? null : news,
+      events: events === null ? null : events
+    };
+  };
+</script>
 
 <script>
 (function(){
@@ -1019,25 +1057,11 @@ footer{
 
   /* ==========================================================
      NEWS / EVENT の描画
-     内容の追加・編集は admin.html（管理画面）で行い、
-     書き出した mirai-data.js をこのファイルと同じ場所に置いてください。
+     内容の追加・編集は admin.html（管理画面）で行います。
+     データは Firebase(Firestore) から自動で読み込まれ、
+     admin.html で保存した内容が即座にこのサイトへ反映されます。
      ========================================================== */
-  var DEFAULT_DATA = {
-    news: [
-      { date: "2026.07", title: "CLIDAS-MIRAI 公式サイトを公開しました",
-        body: "CLIDAS-MIRAI の活動を発信する公式サイトを公開しました。今後、新着情報やイベントのご案内をこちらに掲載していきます。",
-        image: "" },
-      { date: "2026.07", title: "CLIDAS-MIRAI が発足しました",
-        body: "全国の大学・施設から集まった U-40 の循環器医師・研究者 9 名で、CLIDAS の次世代 AI 研究チーム「CLIDAS-MIRAI」が発足しました。",
-        image: "" }
-    ],
-    events: [
-      { date: "2026.07", title: "キックオフミーティング（メンバー向け）",
-        body: "発足メンバーによるキックオフミーティングと懇親会を開催します。詳細はメンバー向けに別途ご案内します。",
-        image: "", link: "" }
-    ]
-  };
-  var DATA = (window.MIRAI_DATA && typeof window.MIRAI_DATA === "object") ? window.MIRAI_DATA : DEFAULT_DATA;
+  var DATA = { news: [], events: [] };
 
   function renderNews(){
     var box = document.getElementById("newsList");
@@ -1115,8 +1139,32 @@ footer{
       box.appendChild(card);
     });
   }
-  renderNews();
-  renderEvents();
+  function renderAll(){ renderNews(); renderEvents(); }
+
+  // まず「読み込み中」を表示 → Firestore取得後に本描画
+  (function initData(){
+    var nb = document.getElementById("newsList");
+    var eb = document.getElementById("eventGrid");
+    if(nb) nb.innerHTML = '<p class="empty-note">読み込み中…</p>';
+    if(eb) eb.innerHTML = '<p class="empty-note" style="border-bottom:none">読み込み中…</p>';
+
+    function apply(){
+      if(typeof window.__miraiLoadData !== "function"){
+        // Firebase未ロード時は少し待って再試行
+        return setTimeout(apply, 150);
+      }
+      window.__miraiLoadData().then(function(d){
+        DATA.news = Array.isArray(d.news) ? d.news : [];
+        DATA.events = Array.isArray(d.events) ? d.events : [];
+        renderAll();
+      }).catch(function(e){
+        console.error(e);
+        DATA.news = []; DATA.events = [];
+        renderAll();
+      });
+    }
+    apply();
+  })();
 })();
 </script>
 </body>
