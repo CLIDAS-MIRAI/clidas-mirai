@@ -458,6 +458,8 @@ h2.sec-en{
 .am-title{font-weight:900;font-size:clamp(1.4rem,3vw,2rem);letter-spacing:.04em;line-height:1.5;margin-top:8px}
 .am-body{margin-top:24px}
 .am-body .blk-text{color:var(--ink);font-size:1rem;line-height:2;white-space:pre-line;margin:18px 0}
+.am-body .blk-text a{color:var(--blue);text-decoration:none;border-bottom:1px solid var(--blue);overflow-wrap:anywhere}
+.am-body .blk-text a:hover{color:var(--org);border-color:var(--org)}
 .am-body .blk-img{width:100%;border-radius:14px;border:1px solid var(--line);margin:22px 0;display:block}
 .am-link{
   display:inline-block;margin-top:20px;font-weight:700;font-size:.92rem;color:var(--ink);
@@ -1447,6 +1449,20 @@ footer{
   var amBackdrop = document.getElementById("amBackdrop");
   var amClose = document.getElementById("amClose");
   var amLastFocus = null;
+  // 本文中の http(s):// で始まるURLをリンクにする（文末の句読点・括弧はリンクに含めない）
+  function appendLinkified(el, text){
+    var re = /https?:\/\/[^\s<>"'、。「」（）()]+/g, last = 0, m;
+    while((m = re.exec(text))){
+      var url = m[0].replace(/[.,!?:;]+$/, "");
+      if(m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = url;
+      el.appendChild(a);
+      last = m.index + url.length;
+      re.lastIndex = last;
+    }
+    if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+  }
   function openArticle(it){
     document.getElementById("amDate").textContent = it.date || "";
     document.getElementById("amTitle").textContent = it.title || "";
@@ -1454,7 +1470,8 @@ footer{
     bodyEl.innerHTML = "";
     getBlocks(it).forEach(function(blk){
       if(blk.type === "text" && blk.value){
-        var p = document.createElement("p"); p.className = "blk-text"; p.textContent = blk.value;
+        var p = document.createElement("p"); p.className = "blk-text";
+        appendLinkified(p, blk.value);
         bodyEl.appendChild(p);
       } else if(blk.type === "image" && blk.value){
         var im = document.createElement("img"); im.className = "blk-img"; im.src = blk.value; im.alt = "";
